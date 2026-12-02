@@ -75,12 +75,14 @@ export function Field({ label, error, hint, children }: { label: string; error?:
   );
 }
 
-const inputCls = "w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+const inputCls = "rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+/** Full width unless the caller sets an explicit width class. */
+const width = (cls?: string) => (cls && /(^|\s)w-/.test(cls) ? "" : "w-full");
 
-export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={clsx(inputCls, "h-10", p.className)} />;
-export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={clsx(inputCls, "py-2", p.className)} />;
+export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={clsx(inputCls, "h-10", width(p.className), p.className)} />;
+export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={clsx(inputCls, "py-2", width(p.className), p.className)} />;
 export const Select = ({ children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => (
-  <select {...p} className={clsx(inputCls, "h-10", p.className)}>
+  <select {...p} className={clsx(inputCls, "h-10", width(p.className), p.className)}>
     {children}
   </select>
 );
