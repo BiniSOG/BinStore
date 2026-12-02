@@ -1,0 +1,26 @@
+name: binstore_core
+description: Shared API client, models, session, realtime and UI kit for the BinStore apps.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.11.1
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  web_socket_channel: ^3.0.3
+  intl: ^0.20.2
+  url_launcher: ^6.3.3
+  image_picker: ^1.2.4
+  geolocator: ^14.1.2
+  cached_network_image: ^4.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
