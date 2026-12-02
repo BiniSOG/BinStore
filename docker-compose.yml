@@ -1,0 +1,226 @@
+# BinStore — full local stack.
+#   docker compose up -d --build
+# API gateway: http://localhost:8080  ·  Web (admin + merchant): http://localhost:3000
+# Mailpit (email OTPs): http://localhost:8025
+# NATS monitoring: http://localhost:8222  ·  Prometheus (profile "monitoring"): http://localhost:9090
+
+name: binstore
+
+x-go-service: &go-service
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    nats: { condition: service_started }
+  networks: [backend]
+
+x-common-env: &common-env
+  APP_ENV: ${APP_ENV:-development}
+  JWT_SECRET: ${JWT_SECRET:-change-me-in-production-please}
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:-change-me-internal-token}
+  REDIS_URL: redis://redis:6379/0
+  NATS_URL: nats://nats:4222
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+  AUTH_URL: http://auth-service:8080
+  CATALOG_URL: http://catalog-service:8080
+  ORDER_URL: http://order-service:8080
+  PAYMENT_URL: http://payment-service:8080
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-binstore}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-binstore}
+      POSTGRES_DB: binstore
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-binstore} -d binstore"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  nats:
+    image: nats:2.10-alpine
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    volumes: [natsdata:/data]
+    ports: ["8222:8222"]
+    networks: [backend]
+
+  # S3-compatible object storage (SeaweedFS). Any S3 provider works: set S3_ENDPOINT/S3_* on media-service.
+  objectstore:
+    image: chrislusf/seaweedfs:4.56
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-volume.max=0", "-master.volumeSizeLimitMB=1024"]
+    volumes:
+      - objdata:/data
+      - ./deploy/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    networks: [backend]
+
+  mailpit:
+    image: axllent/mailpit:v1.29
+    restart: unless-stopped
+    ports: ["8025:8025"]
+    networks: [backend]
+
+  # ---------------------------------------------------------------- microservices
+  gateway:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: gateway } }
+    image: binstore/gateway
+    environment:
+      <<: *common-env
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      MERCHANT_URL: http://merchant-service:8080
+      DELIVERY_URL: http://delivery-service:8080
+      NOTIFICATION_URL: http://notification-service:8080
+      ANALYTICS_URL: http://analytics-service:8080
+      MEDIA_URL: http://media-service:8080
+    ports: ["8080:8080"]
+    networks: [backend, frontend]
+
+  auth-service:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: auth } }
+    image: binstore/auth-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: "postgres://${POSTGRES_USER:-binstore}:${POSTGRES_PASSWORD:-binstore}@postgres:5432/auth_db?sslmode=disable"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@binstore.et}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@12345}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      AFROMESSAGE_TOKEN: ${AFROMESSAGE_TOKEN:-}
+
+  merchant-service:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: merchant } }
+    image: binstore/merchant-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: "postgres://${POSTGRES_USER:-binstore}:${POSTGRES_PASSWORD:-binstore}@postgres:5432/merchant_db?sslmode=disable"
+
+  catalog-service:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: catalog } }
+    image: binstore/catalog-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: "postgres://${POSTGRES_USER:-binstore}:${POSTGRES_PASSWORD:-binstore}@postgres:5432/catalog_db?sslmode=disable"
+
+  order-service:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: order } }
+    image: binstore/order-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: "postgres://${POSTGRES_USER:-binstore}:${POSTGRES_PASSWORD:-binstore}@postgres:5432/order_db?sslmode=disable"
+      DELIVERY_FEE: "25"
+      FREE_DELIVERY_THRESHOLD: "500"
+
+  payment-service:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: payment } }
+    image: binstore/payment-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: "postgres://${POSTGRES_USER:-binstore}:${POSTGRES_PASSWORD:-binstore}@postgres:5432/payment_db?sslmode=disable"
+      PAYMENT_MODE: ${PAYMENT_MODE:-mock}
+      CHAPA_SECRET_KEY: ${CHAPA_SECRET_KEY:-}
+      CHAPA_WEBHOOK_SECRET: ${CHAPA_WEBHOOK_SECRET:-}
+      ARIFPAY_API_KEY: ${ARIFPAY_API_KEY:-}
+      ARIFPAY_BENEFICIARY_ACCOUNT: ${ARIFPAY_BENEFICIARY_ACCOUNT:-}
+      TELEBIRR_FABRIC_APP_ID: ${TELEBIRR_FABRIC_APP_ID:-}
+      TELEBIRR_APP_SECRET: ${TELEBIRR_APP_SECRET:-}
+      TELEBIRR_MERCHANT_APP_ID: ${TELEBIRR_MERCHANT_APP_ID:-}
+      TELEBIRR_SHORT_CODE: ${TELEBIRR_SHORT_CODE:-}
+      TELEBIRR_PRIVATE_KEY: ${TELEBIRR_PRIVATE_KEY:-}
+      TELEBIRR_PUBLIC_KEY: ${TELEBIRR_PUBLIC_KEY:-}
+
+  delivery-service:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: delivery } }
+    image: binstore/delivery-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: "postgres://${POSTGRES_USER:-binstore}:${POSTGRES_PASSWORD:-binstore}@postgres:5432/delivery_db?sslmode=disable"
+      OFFER_TTL: 25s
+      CALL_MASKING_NUMBER: ${CALL_MASKING_NUMBER:-+251116880000}
+
+  notification-service:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: notification } }
+    image: binstore/notification-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: "postgres://${POSTGRES_USER:-binstore}:${POSTGRES_PASSWORD:-binstore}@postgres:5432/notification_db?sslmode=disable"
+      FCM_CREDENTIALS_JSON: ${FCM_CREDENTIALS_JSON:-}
+
+  analytics-service:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: analytics } }
+    image: binstore/analytics-service
+    environment:
+      <<: *common-env
+      DATABASE_URL: "postgres://${POSTGRES_USER:-binstore}:${POSTGRES_PASSWORD:-binstore}@postgres:5432/analytics_db?sslmode=disable"
+
+  media-service:
+    <<: *go-service
+    build: { context: ./backend, args: { SERVICE: media } }
+    image: binstore/media-service
+    depends_on: [objectstore]
+    environment:
+      <<: *common-env
+      S3_ENDPOINT: objectstore:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-binstore}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-binstore-secret}
+      S3_BUCKET: binstore-media
+
+  # ---------------------------------------------------------------- web (admin + merchant portal)
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+    image: binstore/web
+    restart: unless-stopped
+    depends_on: [gateway]
+    ports: ["3000:3000"]
+    networks: [frontend]
+
+  # ---------------------------------------------------------------- monitoring (optional)
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: [monitoring]
+    volumes: [./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+    networks: [backend]
+
+networks:
+  backend:
+  frontend:
+
+volumes:
+  pgdata:
+  redisdata:
+  natsdata:
+  objdata:

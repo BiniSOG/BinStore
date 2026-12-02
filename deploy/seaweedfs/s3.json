@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "binstore",
+      "credentials": [{ "accessKey": "binstore", "secretKey": "binstore-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

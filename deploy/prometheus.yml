@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: binstore
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - gateway:8080
+          - auth-service:8080
+          - merchant-service:8080
+          - catalog-service:8080
+          - order-service:8080
+          - payment-service:8080
+          - delivery-service:8080
+          - notification-service:8080
+          - analytics-service:8080
+          - media-service:8080

@@ -21,3 +21,4 @@ pubspec_overrides.yaml
 .env
 .env.local
 .DS_Store
+docker-compose.sandbox.yml

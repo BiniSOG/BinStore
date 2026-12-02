@@ -2,11 +2,13 @@
 package httpx
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"runtime/debug"
 	"strconv"
@@ -201,6 +203,11 @@ func (s *statusRecorder) WriteHeader(code int) { s.status = code; s.ResponseWrit
 
 // Unwrap lets http.ResponseController reach the underlying writer (hijack/flush).
 func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
+
+// Hijack supports WebSocket upgrades through the middleware chain.
+func (s *statusRecorder) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	return http.NewResponseController(s.ResponseWriter).Hijack()
+}
 
 // RequestID ensures each request carries an X-Request-ID.
 func RequestID(next http.Handler) http.Handler {

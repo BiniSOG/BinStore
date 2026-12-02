@@ -50,7 +50,7 @@ func scanProduct(row pgx.Row) (Product, error) {
 	var p Product
 	err := row.Scan(&p.ID, &p.StoreID, &p.CategoryID, &p.CategoryName, &p.SKU, &p.Name, &p.Description, &p.Price, &p.MRP,
 		&p.Unit, &p.ImageURL, &p.Stock, &p.LowStockThreshold, &p.ShelfLocation, &p.IsActive, &p.SoldCount, &p.CreatedAt, &p.UpdatedAt)
-	p.InStock = p.Stock > 0               // stock = 0 → automatically "Out of Stock"
+	p.InStock = p.Stock > 0                    // stock = 0 → automatically "Out of Stock"
 	p.LowStock = p.Stock < p.LowStockThreshold // highlighted for merchants
 	return p, err
 }
@@ -132,7 +132,8 @@ func (s *svc) listProducts(w http.ResponseWriter, r *http.Request) error {
 	if term := strings.TrimSpace(qv.Get("q")); term != "" {
 		ph := q.arg(term)
 		q.where = append(q.where, "(p.name ILIKE '%'||"+ph+"||'%' OR p.name % "+ph+" OR p.description ILIKE '%'||"+ph+"||'%' OR c.name ILIKE '%'||"+ph+"||'%')")
-		order = "(p.stock > 0) DESC, similarity(p.name, " + ph + ") DESC, p.sold_count DESC"
+		// Direct name matches first, then fuzzy matches; category-only matches last.
+		order = "(p.name ILIKE '%'||" + ph + "||'%') DESC, similarity(p.name, " + ph + ") DESC, (p.stock > 0) DESC, p.sold_count DESC"
 	}
 	switch qv.Get("sort") {
 	case "price_asc":
@@ -256,18 +257,18 @@ func (s *svc) merchantProducts(w http.ResponseWriter, r *http.Request) error {
 }
 
 type productInput struct {
-	CategoryID        *string  `json:"category_id"`
-	SKU               string   `json:"sku"`
-	Name              string   `json:"name"`
-	Description       string   `json:"description"`
-	Price             float64  `json:"price"`
-	MRP               float64  `json:"mrp"`
-	Unit              string   `json:"unit"`
-	ImageURL          string   `json:"image_url"`
-	Stock             int      `json:"stock"`
-	LowStockThreshold *int     `json:"low_stock_threshold"`
-	ShelfLocation     string   `json:"shelf_location"`
-	IsActive          *bool    `json:"is_active"`
+	CategoryID        *string `json:"category_id"`
+	SKU               string  `json:"sku"`
+	Name              string  `json:"name"`
+	Description       string  `json:"description"`
+	Price             float64 `json:"price"`
+	MRP               float64 `json:"mrp"`
+	Unit              string  `json:"unit"`
+	ImageURL          string  `json:"image_url"`
+	Stock             int     `json:"stock"`
+	LowStockThreshold *int    `json:"low_stock_threshold"`
+	ShelfLocation     string  `json:"shelf_location"`
+	IsActive          *bool   `json:"is_active"`
 }
 
 func (in *productInput) validate() error {

@@ -216,7 +216,9 @@ func (s *svc) adminCategories(w http.ResponseWriter, r *http.Request) error {
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 
-func slugify(s string) string { return strings.Trim(slugRe.ReplaceAllString(strings.ToLower(s), "-"), "-") }
+func slugify(s string) string {
+	return strings.Trim(slugRe.ReplaceAllString(strings.ToLower(s), "-"), "-")
+}
 
 func (s *svc) createCategory(w http.ResponseWriter, r *http.Request) error {
 	var c Category

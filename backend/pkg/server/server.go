@@ -3,10 +3,12 @@
 package server
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -52,8 +54,11 @@ type recorder struct {
 	status int
 }
 
-func (r *recorder) WriteHeader(c int)                  { r.status = c; r.ResponseWriter.WriteHeader(c) }
-func (r *recorder) Unwrap() http.ResponseWriter        { return r.ResponseWriter }
+func (r *recorder) WriteHeader(c int)           { r.status = c; r.ResponseWriter.WriteHeader(c) }
+func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+func (r *recorder) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	return http.NewResponseController(r.ResponseWriter).Hijack()
+}
 
 func metrics(service string) httpx.Middleware {
 	return func(next http.Handler) http.Handler {

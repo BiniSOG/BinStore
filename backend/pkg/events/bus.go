@@ -22,11 +22,11 @@ const streamName = "BINSTORE"
 
 // Event is the envelope used for every domain event.
 type Event struct {
-	ID      string          `json:"id"`
-	Type    string          `json:"type"`
-	Time    time.Time       `json:"time"`
-	Source  string          `json:"source"`
-	Data    json.RawMessage `json:"data"`
+	ID     string          `json:"id"`
+	Type   string          `json:"type"`
+	Time   time.Time       `json:"time"`
+	Source string          `json:"source"`
+	Data   json.RawMessage `json:"data"`
 }
 
 // Decode unmarshals the event payload.
@@ -67,11 +67,11 @@ func Connect(ctx context.Context, url, service string) (*Bus, error) {
 		return nil, err
 	}
 	_, err = js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
-		Name:      streamName,
-		Subjects:  []string{"binstore.>"},
-		Retention: jetstream.LimitsPolicy,
-		MaxAge:    7 * 24 * time.Hour,
-		Storage:   jetstream.FileStorage,
+		Name:       streamName,
+		Subjects:   []string{"binstore.>"},
+		Retention:  jetstream.LimitsPolicy,
+		MaxAge:     7 * 24 * time.Hour,
+		Storage:    jetstream.FileStorage,
 		Duplicates: 2 * time.Minute,
 	})
 	if err != nil {
