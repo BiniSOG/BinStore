@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../state.dart';
+import '../ui/style.dart';
 
 /// Add/edit a delivery address. GPS auto-detects the location (10–20 m
 /// accuracy on most phones); with GPS off the user drags the map pin and types
@@ -96,7 +97,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LavScaffold(
       appBar: AppBar(title: Text(widget.existing == null ? 'Add delivery address' : 'Edit address')),
       body: ListView(children: [
         SizedBox(
@@ -127,7 +128,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Text(
             _source == 'gps' ? 'Located by GPS${_accuracy != null ? ' (±${_accuracy!.round()} m)' : ''}. Drag the map to adjust.' : 'Drag the map so the pin marks your door.',
-            style: const TextStyle(color: BrandColors.inkSoft, fontSize: 12),
+            style: const TextStyle(color: Lav.inkSoft, fontSize: 12),
           ),
         ),
         Padding(

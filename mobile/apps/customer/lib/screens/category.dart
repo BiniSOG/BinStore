@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state.dart';
+import '../ui/style.dart';
 import '../widgets/filters.dart';
 import '../widgets/product_card.dart';
 
@@ -22,7 +23,7 @@ class _CategoryScreenState extends ConsumerState<CategoryScreen> {
   @override
   Widget build(BuildContext context) {
     final products = ref.watch(productsProvider(_query));
-    return Scaffold(
+    return LavScaffold(
       appBar: AppBar(title: Text(widget.title)),
       bottomNavigationBar: const CartBar(),
       body: Column(children: [

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../state.dart';
+import '../ui/style.dart';
 import '../widgets/filters.dart';
 import '../widgets/product_card.dart';
 
@@ -54,7 +55,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return LavScaffold(
       appBar: AppBar(
         titleSpacing: 0,
         title: TextField(
@@ -95,10 +96,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       value: s,
       builder: (list) => ListView(children: [
         for (final name in list)
-          ListTile(leading: const Icon(Icons.search, color: BrandColors.inkFaint), title: Text(name), onTap: () => _submit(name)),
+          ListTile(leading: const Icon(Icons.search, color: Lav.inkFaint), title: Text(name), onTap: () => _submit(name)),
         ListTile(
-          leading: const Icon(Icons.arrow_forward, color: BrandColors.green),
-          title: Text('See all results for "$_typed"', style: const TextStyle(color: BrandColors.green, fontWeight: FontWeight.w700)),
+          leading: const Icon(Icons.arrow_forward, color: Lav.primary),
+          title: Text('See all results for "$_typed"', style: const TextStyle(color: Lav.primary, fontWeight: FontWeight.w700)),
           onTap: () => _submit(_typed),
         ),
       ]),

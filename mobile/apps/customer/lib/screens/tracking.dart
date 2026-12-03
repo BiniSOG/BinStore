@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../state.dart';
+import '../ui/style.dart';
 
 const _steps = ['confirmed', 'packed', 'driver_assigned', 'on_the_way', 'delivered'];
 const _stepLabels = ['Confirmed', 'Packed', 'Driver Assigned', 'On The Way', 'Delivered'];
@@ -79,9 +80,9 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
   @override
   Widget build(BuildContext context) {
     final order = ref.watch(orderProvider(widget.orderId));
-    return Scaffold(
+    return LavScaffold(
       appBar: AppBar(title: Text(order.value == null ? 'Track order' : 'Order #${order.value!.number}'), actions: [
-        TextButton(onPressed: () => context.push('/orders/${widget.orderId}'), child: const Text('Details')),
+        TextButton(onPressed: () => context.push('/order/${widget.orderId}'), child: const Text('Details')),
       ]),
       body: AsyncView(
         value: order,
@@ -92,7 +93,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
           if (o.status == 'placed')
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Text('Waiting for the store to confirm your order…', style: TextStyle(color: BrandColors.inkSoft)),
+              child: Text('Waiting for the store to confirm your order…', style: TextStyle(color: Lav.inkSoft)),
             ),
           if (const ['cancelled', 'rejected'].contains(o.status))
             Padding(
@@ -111,14 +112,14 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
           if (o.status == 'on_the_way' || o.status == 'driver_assigned')
             Card(
               margin: const EdgeInsets.all(12),
-              color: BrandColors.greenSoft,
+              color: Lav.primarySoft,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(children: [
-                  const Icon(Icons.lock_outline, color: BrandColors.green),
+                  const Icon(Icons.lock_outline, color: Lav.primary),
                   const SizedBox(width: 12),
                   const Expanded(child: Text('Share this code with your delivery partner', style: TextStyle(fontWeight: FontWeight.w600))),
-                  Text(o.deliveryOtp, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 4, color: BrandColors.green)),
+                  Text(o.deliveryOtp, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 4, color: Lav.primary)),
                 ]),
               ),
             ),
@@ -126,7 +127,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
             Card(
               margin: const EdgeInsets.symmetric(horizontal: 12),
               child: ListTile(
-                leading: const CircleAvatar(backgroundColor: BrandColors.yellow, child: Icon(Icons.delivery_dining, color: BrandColors.ink)),
+                leading: const CircleAvatar(backgroundColor: Lav.primary, child: Icon(Icons.delivery_dining, color: BrandColors.ink)),
                 title: Text(o.driverName, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(_driverVehicle.isNotEmpty ? _driverVehicle : o.driverVehicle),
                 trailing: FilledButton.icon(
@@ -153,7 +154,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
           if (o.status == 'delivered')
             Padding(
               padding: const EdgeInsets.all(12),
-              child: FilledButton(onPressed: () => context.push('/orders/${o.id}'), child: Text(o.rating == null ? 'Rate your order' : 'View order')),
+              child: FilledButton(onPressed: () => context.push('/order/${o.id}'), child: Text(o.rating == null ? 'Rate your order' : 'View order')),
             ),
           if (o.status == 'placed')
             Padding(
@@ -185,7 +186,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
       initialCameraPosition: CameraPosition(target: LatLng((o.storeLat + o.dropLat) / 2, (o.storeLng + o.dropLng) / 2), zoom: 14),
       markers: markers,
       polylines: {
-        Polyline(polylineId: const PolylineId('route'), points: [store, if (_driver != null && o.status == 'on_the_way') _driver!, drop], color: BrandColors.green, width: 4),
+        Polyline(polylineId: const PolylineId('route'), points: [store, if (_driver != null && o.status == 'on_the_way') _driver!, drop], color: Lav.primary, width: 4),
       },
       myLocationButtonEnabled: false,
       zoomControlsEnabled: false,
@@ -209,13 +210,13 @@ class _Header extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(orderStatusLabels[order.status] ?? order.status, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
-            Text(order.storeName, style: const TextStyle(color: BrandColors.inkSoft)),
+            Text(order.storeName, style: const TextStyle(color: Lav.inkSoft)),
           ]),
         ),
         if (active)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(color: BrandColors.green, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: Lav.primary, borderRadius: BorderRadius.circular(12)),
             child: Column(children: [
               Text('${eta ?? order.etaMinutes}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
               const Text('min', style: TextStyle(color: Colors.white70, fontSize: 12)),
@@ -241,13 +242,13 @@ class _Stepper extends StatelessWidget {
         for (var i = 0; i < _steps.length; i++)
           Row(children: [
             Column(children: [
-              Icon(i <= idx ? Icons.check_circle : Icons.radio_button_unchecked, color: i <= idx ? BrandColors.green : BrandColors.line, size: 22),
-              if (i < _steps.length - 1) Container(width: 2, height: 20, color: i < idx ? BrandColors.green : BrandColors.line),
+              Icon(i <= idx ? Icons.check_circle : Icons.radio_button_unchecked, color: i <= idx ? Lav.primary : Lav.line, size: 22),
+              if (i < _steps.length - 1) Container(width: 2, height: 20, color: i < idx ? Lav.primary : Lav.line),
             ]),
             const SizedBox(width: 12),
             Padding(
               padding: const EdgeInsets.only(bottom: 20),
-              child: Text(_stepLabels[i], style: TextStyle(fontWeight: i == idx ? FontWeight.w800 : FontWeight.w500, color: i <= idx ? BrandColors.ink : BrandColors.inkFaint)),
+              child: Text(_stepLabels[i], style: TextStyle(fontWeight: i == idx ? FontWeight.w800 : FontWeight.w500, color: i <= idx ? BrandColors.ink : Lav.inkFaint)),
             ),
           ]),
       ]),

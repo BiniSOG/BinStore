@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../state.dart';
+import '../ui/style.dart';
 import '../widgets/product_card.dart';
 
 const paymentMethods = {
@@ -33,6 +34,20 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   String _method = 'telebirr';
   bool _placing = false;
   bool _applying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _usePendingCoupon());
+  }
+
+  /// Applies a code the customer picked from an offer card.
+  void _usePendingCoupon() {
+    final code = ref.read(pendingCouponProvider);
+    if (code == null || !mounted) return;
+    ref.read(pendingCouponProvider.notifier).set(null);
+    if ((ref.read(cartProvider).value?.items ?? const []).isNotEmpty) _applyCoupon(code);
+  }
 
   @override
   void dispose() {
@@ -76,7 +91,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       final payment = r['payment'] as Map?;
       ref.read(cartProvider.notifier).reset();
       ref.invalidate(ordersProvider);
-      if (mounted) context.pushReplacement('/pay/${order['id']}', extra: payment?['checkout_url'] as String?);
+      if (mounted) context.push('/pay/${order['id']}', extra: payment?['checkout_url'] as String?);
     } catch (e) {
       if (mounted) showMessage(context, errorMessage(e), error: true);
       ref.invalidate(cartProvider);
@@ -89,8 +104,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
     final address = ref.watch(currentAddressProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Checkout')),
+    ref.listen(pendingCouponProvider, (_, code) {
+      if (code != null) _usePendingCoupon();
+    });
+    return LavScaffold(
+      appBar: AppBar(title: const Text('My cart')),
       body: AsyncView(
         value: cart,
         onRetry: () => ref.invalidate(cartProvider),
@@ -113,7 +131,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 child: Row(children: [
-                  const Icon(Icons.storefront, color: BrandColors.green, size: 20),
+                  const Icon(Icons.storefront, color: Lav.primary, size: 20),
                   const SizedBox(width: 8),
                   Text('From ${c.storeName}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 ]),
@@ -132,7 +150,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             if (c.deliveryFee > 0)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text('Add ${etb(c.freeDeliveryThreshold - c.subtotal)} more for free delivery', style: const TextStyle(color: BrandColors.green, fontWeight: FontWeight.w600)),
+                child: Text('Add ${etb(c.freeDeliveryThreshold - c.subtotal)} more for free delivery', style: const TextStyle(color: Lav.primary, fontWeight: FontWeight.w600)),
               ),
             const SectionTitle('Offers'),
             Padding(
@@ -156,7 +174,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Text(
                   freeDelivery ? '✓ ${_applied!['code']} applied — free delivery' : '✓ ${_applied!['code']} applied — you save ${etb(discount)}',
-                  style: const TextStyle(color: BrandColors.green, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: Lav.primary, fontWeight: FontWeight.w700),
                 ),
               ),
             Consumer(builder: (context, ref, _) {
@@ -176,16 +194,22 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             const SectionTitle('Tip your delivery partner'),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Wrap(spacing: 8, children: [
-                for (final t in [0, 10, 20, 30, 50])
-                  ChoiceChip(label: Text(t == 0 ? 'No tip' : '$t ETB'), selected: _tip == t, onSelected: (_) => setState(() => _tip = t.toDouble())),
-              ]),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final t in [0, 10, 20, 30, 50])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(label: Text(t == 0 ? 'No tip' : '$t ETB'), selected: _tip == t, onSelected: (_) => setState(() => _tip = t.toDouble())),
+                    ),
+                ]),
+              ),
             ),
             const SectionTitle('Deliver to'),
             Card(
               margin: const EdgeInsets.symmetric(horizontal: 12),
               child: ListTile(
-                leading: const Icon(Icons.location_on, color: BrandColors.green),
+                leading: const Icon(Icons.location_on, color: Lav.primary),
                 title: Text(address?.label ?? 'Add an address'),
                 subtitle: Text(address?.short ?? ''),
                 trailing: TextButton(onPressed: () => context.push('/addresses'), child: const Text('Change')),
@@ -214,8 +238,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(children: [
                   KeyValueRow('Items total', etb(c.subtotal)),
-                  if (c.savings > 0) KeyValueRow('You save on MRP', etb(c.savings), color: BrandColors.green),
-                  if (discount > 0) KeyValueRow('Promo discount', '− ${etb(discount)}', color: BrandColors.green),
+                  if (c.savings > 0) KeyValueRow('You save on MRP', etb(c.savings), color: Lav.primary),
+                  if (discount > 0) KeyValueRow('Promo discount', '− ${etb(discount)}', color: Lav.primary),
                   KeyValueRow('Delivery fee', fee == 0 ? 'FREE' : etb(fee)),
                   if (_tip > 0) KeyValueRow('Tip', etb(_tip)),
                   const Divider(),
@@ -271,12 +295,12 @@ class _CartLine extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Row(children: [
-        Opacity(opacity: item.available ? 1 : 0.4, child: NetImage(item.imageUrl, size: 56)),
+        Opacity(opacity: item.available ? 1 : 0.4, child: ProductThumb(url: item.imageUrl, size: 60)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(item.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(item.unit, style: const TextStyle(color: BrandColors.inkFaint, fontSize: 12)),
+            Text(item.unit, style: const TextStyle(color: Lav.inkFaint, fontSize: 12)),
             Text(etb(item.price), style: const TextStyle(fontWeight: FontWeight.w700)),
           ]),
         ),

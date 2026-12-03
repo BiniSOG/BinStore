@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../state.dart';
+import '../ui/style.dart';
+import '../widgets/product_card.dart';
 
 final _issuesProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, id) async {
   final list = await ref.watch(apiProvider).get<List<dynamic>>('/orders/$id/issues');
@@ -19,7 +21,7 @@ class OrderDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(orderProvider(orderId));
-    return Scaffold(
+    return LavScaffold(
       appBar: AppBar(title: Text(order.value == null ? 'Order' : 'Order #${order.value!.number}')),
       body: AsyncView(
         value: order,
@@ -50,7 +52,7 @@ class OrderDetailScreen extends ConsumerWidget {
               child: Column(children: [
                 for (final i in o.items)
                   ListTile(
-                    leading: NetImage(i.imageUrl, size: 44, radius: 8),
+                    leading: ProductThumb(url: i.imageUrl, size: 44, radius: 12),
                     title: Text(i.name),
                     subtitle: Text('${i.quantity} × ${etb(i.unitPrice)}'),
                     trailing: Text(etb(i.lineTotal), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -63,19 +65,19 @@ class OrderDetailScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(children: [
                   KeyValueRow('Items total', etb(o.subtotal)),
-                  if (o.discount > 0) KeyValueRow('Discount ${o.couponCode}', '− ${etb(o.discount)}', color: BrandColors.green),
+                  if (o.discount > 0) KeyValueRow('Discount ${o.couponCode}', '− ${etb(o.discount)}', color: Lav.primary),
                   KeyValueRow('Delivery fee', o.deliveryFee == 0 ? 'FREE' : etb(o.deliveryFee)),
                   if (o.tip > 0) KeyValueRow('Tip', etb(o.tip)),
                   const Divider(),
                   KeyValueRow('Paid via ${humanize(o.paymentMethod)}', etb(o.total), bold: true),
-                  if (o.refundedAmount > 0) KeyValueRow('Refunded', etb(o.refundedAmount), color: BrandColors.green),
+                  if (o.refundedAmount > 0) KeyValueRow('Refunded', etb(o.refundedAmount), color: Lav.primary),
                 ]),
               ),
             ),
             if (o.status == 'delivered') ...[
               const SectionTitle('Your rating'),
               if (o.rating != null)
-                Card(child: ListTile(title: Text('★' * o.rating!, style: const TextStyle(color: BrandColors.yellow, fontSize: 22)), subtitle: const Text('Thanks for your feedback!')))
+                Card(child: ListTile(title: Text('★' * o.rating!, style: const TextStyle(color: Lav.primary, fontSize: 22)), subtitle: const Text('Thanks for your feedback!')))
               else
                 _RateCard(order: o),
               SectionTitle('Problem with this order?', trailing: TextButton(onPressed: () => _reportIssue(context, ref, o), child: const Text('Report'))),
@@ -131,7 +133,7 @@ class _RateCardState extends ConsumerState<_RateCard> {
         for (var i = 1; i <= 5; i++)
           IconButton(
             onPressed: () => onTap(i),
-            icon: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, color: BrandColors.yellow, size: 36),
+            icon: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, color: Lav.primary, size: 36),
           ),
       ]);
 

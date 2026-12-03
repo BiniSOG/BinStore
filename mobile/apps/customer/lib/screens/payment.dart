@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../state.dart';
+import '../ui/style.dart';
 import 'cart.dart' show paymentMethods;
 
 /// Opens the gateway's hosted checkout and waits for the outcome:
@@ -87,18 +88,18 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> with WidgetsBindi
     final paid = o != null && o.status != 'pending_payment' && o.status != 'cancelled';
     final failed = o?.paymentStatus == 'failed';
     final expired = o?.status == 'cancelled';
-    return Scaffold(
+    return LavScaffold(
       appBar: AppBar(title: Text(o == null ? 'Payment' : 'Order #${o.number}')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Spacer(),
           if (paid) ...[
-            const Icon(Icons.check_circle, color: BrandColors.green, size: 96),
+            const Icon(Icons.check_circle, color: Lav.primary, size: 96),
             const SizedBox(height: 16),
             const Text('Order confirmed!', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
             const SizedBox(height: 8),
-            Text('Paid ${etb(o.total)}. Opening live tracking…', textAlign: TextAlign.center, style: const TextStyle(color: BrandColors.inkSoft)),
+            Text('Paid ${etb(o.total)}. Opening live tracking…', textAlign: TextAlign.center, style: const TextStyle(color: Lav.inkSoft)),
           ] else if (expired) ...[
             const Icon(Icons.timer_off_outlined, color: BrandColors.danger, size: 80),
             const SizedBox(height: 16),
@@ -110,14 +111,14 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> with WidgetsBindi
             const SizedBox(height: 16),
             const Text('Payment failed', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            const Text('No money was taken. Please retry with the same or a different method.', textAlign: TextAlign.center, style: TextStyle(color: BrandColors.inkSoft)),
+            const Text('No money was taken. Please retry with the same or a different method.', textAlign: TextAlign.center, style: TextStyle(color: Lav.inkSoft)),
           ] else ...[
             const Center(child: CircularProgressIndicator()),
             const SizedBox(height: 24),
             const Text('Waiting for payment…', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Text(o == null ? '' : 'Complete the ${etb(o.total)} payment in the ${paymentMethods[o.paymentMethod]?.$1 ?? o.paymentMethod} window.',
-                textAlign: TextAlign.center, style: const TextStyle(color: BrandColors.inkSoft)),
+                textAlign: TextAlign.center, style: const TextStyle(color: Lav.inkSoft)),
           ],
           const Spacer(),
           if (!paid && !expired && o != null) ...[

@@ -154,3 +154,30 @@ final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async 
   final list = await ref.watch(apiProvider).get<List<dynamic>>('/notifications');
   return list.map((e) => AppNotification.fromJson(Map<String, dynamic>.from(e as Map))).toList();
 });
+
+/// Public coupons, shown as promo cards and in the offers list.
+final couponsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  ref.watch(sessionProvider);
+  final list = await ref.watch(apiProvider).get<List<dynamic>>('/coupons');
+  return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+});
+
+/// Home info banner dismissed for this session.
+class BannerDismissed extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void dismiss() => state = true;
+}
+
+final bannerDismissedProvider = NotifierProvider<BannerDismissed, bool>(BannerDismissed.new);
+
+/// Coupon code chosen from an offer card, prefilled in the cart.
+class PendingCoupon extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? code) => state = code;
+}
+
+final pendingCouponProvider = NotifierProvider<PendingCoupon, String?>(PendingCoupon.new);

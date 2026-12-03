@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../state.dart';
+import '../ui/style.dart';
 
 class AddressesScreen extends ConsumerWidget {
   const AddressesScreen({super.key});
@@ -12,7 +13,7 @@ class AddressesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(addressesProvider);
     final current = ref.watch(currentAddressProvider);
-    return Scaffold(
+    return LavScaffold(
       appBar: AppBar(title: const Text('Saved addresses')),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => context.push('/addresses/new'), icon: const Icon(Icons.add), label: const Text('Add address')),
       body: AsyncView(
@@ -23,7 +24,7 @@ class AddressesScreen extends ConsumerWidget {
             Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
-                leading: Icon(a.label == 'Work' ? Icons.work_outline : Icons.home_outlined, color: BrandColors.green),
+                leading: Icon(a.label == 'Work' ? Icons.work_outline : Icons.home_outlined, color: Lav.primary),
                 title: Row(children: [
                   Text(a.label, style: const TextStyle(fontWeight: FontWeight.w700)),
                   if (a.isDefault) const Padding(padding: EdgeInsets.only(left: 8), child: StatusChip('approved', label: 'Default')),

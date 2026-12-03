@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../state.dart';
+import '../ui/style.dart';
 
 /// Adds/removes a product, handling the "cart has another store" conflict.
 Future<void> changeQuantity(BuildContext context, WidgetRef ref, Product p, int qty) async {
@@ -59,15 +60,15 @@ class _QuantityStepperState extends ConsumerState<QuantityStepper> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(10)),
-        child: const Text('Out of Stock', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: BrandColors.inkSoft)),
+        child: const Text('Out of Stock', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Lav.inkSoft)),
       );
     }
     if (qty == 0) {
       return OutlinedButton(
         onPressed: _busy ? null : () => _set(1),
         style: OutlinedButton.styleFrom(
-          foregroundColor: BrandColors.green,
-          side: const BorderSide(color: BrandColors.green, width: 1.5),
+          foregroundColor: Lav.primary,
+          side: const BorderSide(color: Lav.primary, width: 1.5),
           minimumSize: const Size(72, 36),
           padding: const EdgeInsets.symmetric(horizontal: 12),
         ),
@@ -76,7 +77,7 @@ class _QuantityStepperState extends ConsumerState<QuantityStepper> {
     }
     return Container(
       height: 36,
-      decoration: BoxDecoration(color: BrandColors.green, borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: Lav.primary, borderRadius: BorderRadius.circular(12)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         _btn(Icons.remove, _busy ? null : () => _set(qty - 1)),
         SizedBox(
@@ -107,19 +108,24 @@ class ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = product;
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: Lav.primary.withValues(alpha: 0.07), blurRadius: 16, offset: const Offset(0, 6))],
+      ),
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Stack(children: [
-            Opacity(opacity: p.inStock ? 1 : 0.45, child: AspectRatio(aspectRatio: 1, child: LayoutBuilder(builder: (_, c) => NetImage(p.imageUrl, size: c.maxWidth)))),
+            Opacity(opacity: p.inStock ? 1 : 0.45, child: AspectRatio(aspectRatio: 1, child: LayoutBuilder(builder: (_, c) => ProductThumb(url: p.imageUrl, size: c.maxWidth)))),
             if (p.discountPct > 0)
               Positioned(
                 left: 0,
                 top: 0,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                  decoration: BoxDecoration(color: const Color(0xFF3E63DD), borderRadius: BorderRadius.circular(6)),
+                  decoration: BoxDecoration(color: Lav.primary, borderRadius: BorderRadius.circular(8)),
                   child: Text('${p.discountPct}% OFF', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
                 ),
               ),
@@ -136,14 +142,14 @@ class ProductTile extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.2)),
-          Text(p.unit, style: const TextStyle(color: BrandColors.inkFaint, fontSize: 12)),
+          Text(p.unit, style: const TextStyle(color: Lav.inkFaint, fontSize: 12)),
           const Spacer(),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(etb(p.price), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 if (p.mrp > p.price)
-                  Text(etb(p.mrp), style: const TextStyle(decoration: TextDecoration.lineThrough, color: BrandColors.inkFaint, fontSize: 11)),
+                  Text(etb(p.mrp), style: const TextStyle(decoration: TextDecoration.lineThrough, color: Lav.inkFaint, fontSize: 11)),
               ]),
             ),
             QuantityStepper(product: p),
@@ -162,10 +168,10 @@ class ProductGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GridView.builder(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
         shrinkWrap: shrinkWrap,
         physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, mainAxisExtent: 290, crossAxisSpacing: 10, mainAxisSpacing: 10),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, mainAxisExtent: 290, crossAxisSpacing: 12, mainAxisSpacing: 12),
         itemCount: products.length,
         itemBuilder: (_, i) => ProductTile(product: products[i]),
       );
@@ -182,23 +188,25 @@ class CartBar extends ConsumerWidget {
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       child: Material(
-        color: BrandColors.green,
-        borderRadius: BorderRadius.circular(14),
+        color: Lav.primaryDark,
+        borderRadius: BorderRadius.circular(20),
+        elevation: 8,
+        shadowColor: Lav.primary.withValues(alpha: 0.4),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () => context.push('/cart'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => context.go('/cart'),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(children: [
               Badge(
                 label: Text('${cart.itemCount}'),
-                backgroundColor: BrandColors.yellow,
-                textColor: BrandColors.ink,
+                backgroundColor: Colors.white,
+                textColor: Lav.primaryDark,
                 child: const Icon(Icons.shopping_bag_outlined, color: Colors.white),
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${cart.itemCount} item${cart.itemCount == 1 ? '' : 's'}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                   Text(etb(cart.subtotal), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
                 ]),
@@ -209,6 +217,29 @@ class CartBar extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Product photo on a soft lavender tile (placeholder icon when missing).
+class ProductThumb extends StatelessWidget {
+  const ProductThumb({super.key, required this.url, this.size = 56, this.radius = 16});
+
+  final String url;
+  final double size;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = Icon(Icons.shopping_basket_outlined, size: size * 0.4, color: const Color(0xFFB9A3E8));
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: const Color(0xFFF4EEFF), borderRadius: BorderRadius.circular(radius)),
+      clipBehavior: Clip.antiAlias,
+      child: url.isEmpty
+          ? placeholder
+          : Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => placeholder, loadingBuilder: (_, child, p) => p == null ? child : Center(child: placeholder)),
     );
   }
 }

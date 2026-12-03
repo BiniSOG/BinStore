@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../ui/style.dart';
+
 final _methodsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final list = await ref.watch(apiProvider).get<List<dynamic>>('/payment-methods');
   return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
@@ -16,7 +18,7 @@ class PaymentMethodsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(_methodsProvider);
-    return Scaffold(
+    return LavScaffold(
       appBar: AppBar(title: const Text('Payment methods')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
@@ -36,7 +38,7 @@ class PaymentMethodsScreen extends ConsumerWidget {
                   Card(
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
-                      leading: Icon(m['kind'] == 'card' ? Icons.credit_card : Icons.phone_android, color: BrandColors.green),
+                      leading: Icon(m['kind'] == 'card' ? Icons.credit_card : Icons.phone_android, color: Lav.primary),
                       title: Text('${humanize('${m['brand']}')} •••• ${m['last4']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text('${humanize('${m['provider']}')}${m['is_default'] == true ? ' · Default' : ''}'),
                       trailing: PopupMenuButton<String>(
@@ -129,7 +131,7 @@ class _AddMethodSheetState extends ConsumerState<_AddMethodSheet> {
               decoration: InputDecoration(labelText: _kind == 'card' ? 'Card number' : 'Wallet phone number'),
             ),
             const SizedBox(height: 8),
-            const Text('Only a secure token and the last 4 digits are stored.', style: TextStyle(color: BrandColors.inkFaint, fontSize: 12)),
+            const Text('Only a secure token and the last 4 digits are stored.', style: TextStyle(color: Lav.inkFaint, fontSize: 12)),
             const SizedBox(height: 16),
             FilledButton(onPressed: _busy ? null : _start, child: const Text('Continue')),
           ] else ...[

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'router.dart';
+import 'ui/style.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +23,7 @@ class CustomerApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'BinStore',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: customerTheme(),
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => RealtimeListener(child: child!),
     );
